@@ -26,6 +26,7 @@ no foot at all.
 """
 
 import hashlib
+import os
 import struct
 import zlib
 from pathlib import Path
@@ -293,8 +294,18 @@ def main():
     draw_text_centered("SUMMARY OF WORLD NEWS REPORTED ON 4 DECEMBER 2026",
                        W // 2, fy + 26, 1)
 
-    out = Path(__file__).resolve().parent / "entry.png"
-    data = write_png(out)
+    # Scorer runs with a read-only repo dir and a writable output dir
+    # given by MAKEFUN_OUTPUT_DIR (default /output). Write there first;
+    # fall back to next to the script if that fails, so local runs
+    # without the env var still work.
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out = out_dir / "entry.png"
+        data = write_png(out)
+    except OSError:
+        out = Path(__file__).resolve().parent / "entry.png"
+        data = write_png(out)
     print("wrote %s (%d bytes, sha256 %s)" % (out, len(data), hashlib.sha256(data).hexdigest()))
 
 
